@@ -2,34 +2,38 @@ import { betterAuth } from "better-auth";
 import { mongodbAdapter } from "better-auth/adapters/mongodb";
 import { MongoClient } from "mongodb";
 
-const uri = "mongodb://minhaz:minhaz12345678@ac-xqf2ffa-shard-00-00.wdzqfyn.mongodb.net:27017,ac-xqf2ffa-shard-00-01.wdzqfyn.mongodb.net:27017,ac-xqf2ffa-shard-00-02.wdzqfyn.mongodb.net:27017/goodgather?ssl=true&replicaSet=atlas-eo9l69-shard-0&authSource=admin&retryWrites=true&w=majority";
-
-let client;
-let clientPromise;
-
-if (!global._mongoClientPromise) {
-  client = new MongoClient(uri);
-  global._mongoClientPromise = client.connect();
+const uri = process.env.MONGODB_URI;
+if (!uri) {
+  throw new Error("Missing MONGODB_URI environment variable");
 }
-clientPromise = global._mongoClientPromise;
 
-const db = client ? client.db("goodgather") : new MongoClient(uri).db("goodgather");
+const globalForMongo = globalThis;
+
+if (!globalForMongo._mongoClient) {
+  globalForMongo._mongoClient = new MongoClient(uri);
+}
+
+if (!globalForMongo._mongoClientPromise) {
+  globalForMongo._mongoClientPromise = globalForMongo._mongoClient.connect();
+}
+
+const db = globalForMongo._mongoClient.db("goodgather");
+
+const baseURL =
+  process.env.BETTER_AUTH_URL || "https://good-gather-platform.vercel.app";
 
 export const auth = betterAuth({
-  baseURL: "https://good-gather-platfrom-app.vercel.app",
-  secret: "my_super_secret_key_for_better_auth_1234567890",
-  trustedOrigins: [
-    "https://good-gather-platfrom-app.vercel.app",
-    "http://localhost:3000",
-  ],
+  baseURL,
+  secret: process.env.BETTER_AUTH_SECRET,
+  trustedOrigins: [baseURL, "http://localhost:3000"],
   database: mongodbAdapter(db),
   emailAndPassword: {
     enabled: true,
   },
   socialProviders: {
     google: {
-      clientId: "818038700925-5s589jvt591744hkhpitp4sufigijjqv.apps.googleusercontent.com",
-      clientSecret: process.env.GOOGLE_CLIENT_SECRET,
+      clientId: process.env.GOOGLE_CLIENT_ID || "",
+      clientSecret: process.env.GOOGLE_CLIENT_SECRET || "",
     },
   },
 });
