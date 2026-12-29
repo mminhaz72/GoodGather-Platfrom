@@ -20,12 +20,16 @@ if (!globalForMongo._mongoClientPromise) {
 const db = globalForMongo._mongoClient.db("goodgather");
 
 const baseURL =
-  process.env.BETTER_AUTH_URL || "https://good-gather-platform.vercel.app";
+  process.env.BETTER_AUTH_URL || "https://good-gather-platfrom-app.vercel.app";
 
 export const auth = betterAuth({
   baseURL,
   secret: process.env.BETTER_AUTH_SECRET,
-  trustedOrigins: [baseURL, "http://localhost:3000"],
+  trustedOrigins: [
+    "https://good-gather-platfrom-app.vercel.app",
+    "https://good-gather-platform.vercel.app",
+    "http://localhost:3000",
+  ],
   database: mongodbAdapter(db),
   emailAndPassword: {
     enabled: true,
